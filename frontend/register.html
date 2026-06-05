@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tin Tức - Đăng ký</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <div class="auth-page">
+      <div class="auth-box">
+        <a href="index.html" class="auth-logo">Tin<span>Tức</span></a>
+
+        <h2
+          style="
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 28px;
+            color: #444;
+          "
+        >
+          Tạo tài khoản mới
+        </h2>
+
+        <div
+          id="errorMsg"
+          style="
+            display: none;
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 14px;
+          "
+        ></div>
+
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="name">Họ tên</label>
+            <input type="text" id="name" placeholder="Nguyễn Văn An" />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="your@email.com" />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Mật khẩu</label>
+            <input
+              type="password"
+              id="password"
+              placeholder="Ít nhất 6 ký tự"
+            />
+          </div>
+
+          <button class="btn-primary form-btn" type="submit" id="regBtn">
+            Đăng ký
+          </button>
+        </form>
+
+        <div class="form-footer">
+          Đã có tài khoản? <a href="login.html">Đăng nhập</a>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+      if (api.isLoggedIn()) {
+        location.href = "index.html";
+      }
+
+      const form = document.getElementById("registerForm");
+      const btn = document.getElementById("regBtn");
+      const err = document.getElementById("errorMsg");
+
+      function showError(message) {
+        err.textContent = message;
+        err.style.display = "block";
+      }
+
+      function hideError() {
+        err.textContent = "";
+        err.style.display = "none";
+      }
+
+      function isValidEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      }
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const name = document.getElementById("name").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+
+        hideError();
+
+        if (!name || !email || !password) {
+          showError("Vui lòng nhập đầy đủ thông tin");
+          return;
+        }
+
+        if (name.length < 2) {
+          showError("Họ tên phải có ít nhất 2 ký tự");
+          return;
+        }
+
+        if (!isValidEmail(email)) {
+          showError("Email không hợp lệ");
+          return;
+        }
+
+        if (password.length < 6) {
+          showError("Mật khẩu phải có ít nhất 6 ký tự");
+          return;
+        }
+
+        btn.textContent = "Đang đăng ký...";
+        btn.disabled = true;
+
+        try {
+          const data = await api.register(name, email, password);
+
+          if (data.success) {
+            toast("Đăng ký thành công!");
+            setTimeout(() => {
+              location.href = "index.html";
+            }, 800);
+          } else {
+            showError(data.message || "Đăng ký thất bại");
+            btn.textContent = "Đăng ký";
+            btn.disabled = false;
+          }
+        } catch (error) {
+          showError("Không thể kết nối đến máy chủ");
+          btn.textContent = "Đăng ký";
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

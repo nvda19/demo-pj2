@@ -1,0 +1,10 @@
+node_modules/
+.env
+.vscode/
+pj2.zip
+
+backend/node_modules/
+frontend/node_modules/
+
+backend/uploads/images/*
+!backend/uploads/images/.gitkeep

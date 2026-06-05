@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tin Tức - Quản lý</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="admin-layout">
+      <!-- Sidebar -->
+      <aside class="admin-sidebar">
+        <div class="admin-logo">Tin<span>Tức</span></div>
+        <nav class="admin-menu">
+          <a href="#" class="active" onclick="showTab(event, 'dashboard')"
+            >📊 Tổng quan</a
+          >
+          <a href="#" onclick="showTab(event, 'articles')">📰 Bài viết</a>
+          <a href="#" onclick="showTab(event, 'users')">👥 Quản lý user</a>
+          <a href="#" onclick="showTab(event, 'requests')">📋 Yêu cầu CTV</a>
+          <a href="#" onclick="showTab(event, 'create')">✏️ Viết bài mới</a>
+          <a href="index.html">🏠 Về trang chủ</a>
+        </nav>
+      </aside>
+
+      <!-- Main -->
+      <div class="admin-main">
+        <div class="admin-header">
+          <h2 style="font-size: 18px; font-weight: 700" id="pageTitle">
+            Tổng quan
+          </h2>
+          <div id="userInfo" style="font-size: 14px; color: #555"></div>
+        </div>
+        <div class="admin-content">
+          <!-- Dashboard -->
+          <div id="tab-dashboard">
+            <div class="stat-grid" id="statGrid">
+              <div class="stat-card">
+                <div class="stat-num" id="statTotal">—</div>
+                <div class="stat-label">Tổng bài viết</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-num" id="statPub">—</div>
+                <div class="stat-label">Đã đăng</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-num" id="statDraft">—</div>
+                <div class="stat-label">Bản nháp</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-num" id="statViews">—</div>
+                <div class="stat-label">Lượt xem</div>
+              </div>
+            </div>
+            <div class="admin-card">
+              <h3
+                style="
+                  font-family: &quot;Playfair Display&quot;, serif;
+                  font-size: 18px;
+                  margin-bottom: 16px;
+                "
+              >
+                Bài viết gần đây
+              </h3>
+              <div id="recentArticles"></div>
+            </div>
+          </div>
+
+          <!-- Articles list -->
+          <div id="tab-articles" style="display: none">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+              "
+            >
+              <h2 class="admin-title" style="margin: 0">Danh sách bài viết</h2>
+              <button class="btn-primary" onclick="showTab(null, 'create')">
+                + Viết bài mới
+              </button>
+            </div>
+            <div class="admin-card">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tiêu đề</th>
+                    <th>Danh mục</th>
+                    <th>Trạng thái</th>
+                    <th>Lượt xem</th>
+                    <th>Ngày tạo</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="articlesTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Users management -->
+          <div id="tab-users" style="display: none">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+              "
+            >
+              <h2 class="admin-title" style="margin: 0">Quản lý tài khoản</h2>
+            </div>
+            <div class="admin-card">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tên</th>
+                    <th>Email</th>
+                    <th>Quyền</th>
+                    <th>Ngày tạo</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Author requests management -->
+          <div id="tab-requests" style="display: none">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+              "
+            >
+              <h2 class="admin-title" style="margin: 0">
+                Yêu cầu cộng tác viên
+              </h2>
+            </div>
+            <div class="admin-card">
+              <div
+                id="requestsEmpty"
+                style="text-align: center; padding: 40px; color: #999"
+              >
+                Không có yêu cầu nào
+              </div>
+              <table
+                class="data-table"
+                id="requestsTable"
+                style="display: none"
+              >
+                <thead>
+                  <tr>
+                    <th>Tên</th>
+                    <th>Email</th>
+                    <th>Ngày yêu cầu</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="requestsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Create/Edit form -->
+          <div id="tab-create" style="display: none">
+            <h2 class="admin-title" id="formTitle">✏️ Viết bài mới</h2>
+            <div class="admin-card">
+              <input type="hidden" id="editId" />
+              <div class="form-group">
+                <label>Tiêu đề *</label
+                ><input
+                  type="text"
+                  id="artTitle"
+                  placeholder="Nhập tiêu đề bài viết..."
+                />
+              </div>
+              <div class="form-group">
+                <label>Tóm tắt *</label
+                ><textarea
+                  id="artSummary"
+                  rows="3"
+                  placeholder="Tóm tắt ngắn gọn nội dung bài viết..."
+                ></textarea>
+              </div>
+              <div
+                style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px"
+              >
+                <div class="form-group">
+                  <label>Danh mục *</label>
+                  <select id="artCategory">
+                    <option value="">-- Chọn danh mục --</option>
+                    <option>Thời sự</option>
+                    <option>Thế giới</option>
+                    <option>Kinh tế</option>
+                    <option>Công nghệ</option>
+                    <option>Thể thao</option>
+                    <option>Giải trí</option>
+                    <option>Sức khỏe</option>
+                    <option>Giáo dục</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Trạng thái</label>
+                  <select id="artStatus">
+                    <option value="draft">Bản nháp</option>
+                    <option value="published">Đăng ngay</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>URL ảnh đại diện</label
+                ><input
+                  type="url"
+                  id="artThumbnail"
+                  placeholder="https://..."
+                />
+              </div>
+              <div class="form-group">
+                <label>Tags (phân cách bằng dấu phẩy)</label
+                ><input
+                  type="text"
+                  id="artTags"
+                  placeholder="AI, Công nghệ, Đổi mới"
+                />
+              </div>
+              <div class="form-group">
+                <label>Nội dung *</label>
+                <div class="editor-toolbar">
+                  <button class="toolbar-btn" onclick="fmt('bold')">
+                    <b>B</b>
+                  </button>
+                  <button class="toolbar-btn" onclick="fmt('italic')">
+                    <i>I</i>
+                  </button>
+                  <button class="toolbar-btn" onclick="fmt('underline')">
+                    <u>U</u>
+                  </button>
+                  <button class="toolbar-btn" onclick="insertTag('h2')">
+                    H2
+                  </button>
+                  <button class="toolbar-btn" onclick="insertTag('h3')">
+                    H3
+                  </button>
+                  <button
+                    class="toolbar-btn"
+                    onclick="fmt('insertOrderedList')"
+                  >
+                    OL
+                  </button>
+                  <button
+                    class="toolbar-btn"
+                    onclick="fmt('insertUnorderedList')"
+                  >
+                    UL
+                  </button>
+                  <button class="toolbar-btn" onclick="insertTag('blockquote')">
+                    ❝ Quote
+                  </button>
+                  <button
+                    class="toolbar-btn"
+                    onclick="document.getElementById('imageInput').click()"
+                  >
+                    Thêm ảnh
+                  </button>
+                </div>
+                <input
+                  type="file"
+                  id="imageInput"
+                  accept="image/*"
+                  style="display: none"
+                  onchange="handleImageUpload(event)"
+                />
+                <div
+                  class="editor-area"
+                  id="artContent"
+                  contenteditable="true"
+                ></div>
+              </div>
+              <div style="display: flex; gap: 12px; margin-top: 8px">
+                <button
+                  class="btn-primary"
+                  style="padding: 12px 28px"
+                  onclick="saveArticle()"
+                >
+                  💾 Lưu bài viết
+                </button>
+                <button
+                  class="btn-outline"
+                  style="color: #444; border-color: #ccc; padding: 12px 20px"
+                  onclick="resetForm()"
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+      // Auth check
+      const user = api.getUser();
+      if (!user || (user.role !== "admin" && user.role !== "ctv")) {
+        location.href = "login.html";
+      }
+      document.getElementById("userInfo").textContent =
+        `${user.name} (${user.role})`;
+
+      if (user.role !== "admin") {
+        document.querySelector('a[onclick*="users"]').style.display = "none";
+
+        document.querySelector('a[onclick*="requests"]').style.display = "none";
+      }
+
+      function showTab(e, tab) {
+        if ((tab === "users" || tab === "requests") && user.role !== "admin") {
+          toast("Không có quyền truy cập", "error");
+          return;
+        }
+
+        if (e) e.preventDefault();
+        ["dashboard", "articles", "users", "requests", "create"].forEach(
+          (t) => {
+            document.getElementById(`tab-${t}`).style.display =
+              t === tab ? "block" : "none";
+          },
+        );
+        document
+          .querySelectorAll(".admin-menu a")
+          .forEach((a, i) =>
+            a.classList.toggle(
+              "active",
+              i ===
+                [
+                  "dashboard",
+                  "articles",
+                  "users",
+                  "requests",
+                  "create",
+                ].indexOf(tab),
+            ),
+          );
+        const titles = {
+          dashboard: "Tổng quan",
+          articles: "Bài viết",
+          users: "Quản lý tài khoản",
+          requests: "Yêu cầu cộng tác viên",
+          create: document.getElementById("formTitle").textContent,
+        };
+        document.getElementById("pageTitle").textContent = titles[tab];
+        if (tab === "dashboard") loadDashboard();
+        if (tab === "articles") loadArticlesTable();
+        if (tab === "users") loadUsersTable();
+        if (tab === "requests") loadRequestsTable();
+      }
+
+      async function loadDashboard() {
+        const data = await api.getAdminArticles();
+        if (!data.articles) return;
+        document.getElementById("statTotal").textContent = data.total;
+        document.getElementById("statPub").textContent = data.articles.filter(
+          (a) => a.status === "published",
+        ).length;
+        document.getElementById("statDraft").textContent = data.articles.filter(
+          (a) => a.status === "draft",
+        ).length;
+        document.getElementById("statViews").textContent = formatViews(
+          data.articles.reduce((s, a) => s + (a.views || 0), 0),
+        );
+        document.getElementById("recentArticles").innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Tiêu đề</th><th>Danh mục</th><th>Trạng thái</th><th>Lượt xem</th></tr></thead>
+        <tbody>${data.articles
+          .slice(0, 5)
+          .map(
+            (a) => `
+          <tr>
+            <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${a.title}</td>
+            <td><span style="color:${categoryColor(a.category)};font-weight:600;">${a.category}</span></td>
+            <td><span class="status-badge status-${a.status}">${
+              {
+                published: "Đã đăng",
+                pending: "Chờ duyệt",
+                draft: "Nháp",
+                archived: "Lưu trữ",
+              }[a.status]
+            }</span></td>
+            <td>${formatViews(a.views)}</td>
+          </tr>
+        `,
+          )
+          .join("")}</tbody>
+      </table>`;
+      }
+
+      async function loadArticlesTable() {
+        const data = await api.getAdminArticles();
+        if (!data.articles) return;
+        document.getElementById("articlesTable").innerHTML = data.articles
+          .map(
+            (a) => `
+      <tr>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">${a.title}</td>
+        <td><span style="color:${categoryColor(a.category)};font-size:13px;font-weight:600;">${a.category}</span></td>
+        <td><span class="status-badge status-${a.status}">${
+          {
+            published: "Đã đăng",
+            pending: "Chờ duyệt",
+            draft: "Nháp",
+            archived: "Lưu trữ",
+          }[a.status]
+        }</span></td>
+        <td>${formatViews(a.views)}</td>
+        <td>${timeAgo(a.createdAt)}</td>
+        <td>
+          <button class="action-btn edit-btn" onclick='editArticle(${JSON.stringify(a)})'>Sửa</button>
+          <button class="action-btn delete-btn" onclick="deleteArticle('${a._id}')">Xóa</button>
+        </td>
+      </tr>
+    `,
+          )
+          .join("");
+      }
+
+      function editArticle(a) {
+        document.getElementById("editId").value = a._id;
+        document.getElementById("artTitle").value = a.title;
+        document.getElementById("artSummary").value = a.summary;
+        document.getElementById("artCategory").value = a.category;
+        document.getElementById("artStatus").value = a.status;
+        document.getElementById("artThumbnail").value = a.thumbnail || "";
+        document.getElementById("artTags").value = (a.tags || []).join(", ");
+        document.getElementById("formTitle").textContent =
+          "✏️ Chỉnh sửa bài viết";
+        showTab(null, "create");
+        // Load content separately
+        api.getAdminArticle(a._id).then((d) => {
+          if (d.success && d.article) {
+            document.getElementById("artContent").innerHTML = d.article.content;
+          } else {
+            toast(d.message || "Không tải được nội dung bài viết", "error");
+          }
+        });
+      }
+
+      async function deleteArticle(id) {
+        if (!confirm("Bạn có chắc muốn xóa bài viết này?")) return;
+        const data = await api.deleteArticle(id);
+        if (data.success) {
+          toast("Đã xóa bài viết");
+          loadArticlesTable();
+        } else toast(data.message, "error");
+      }
+
+      async function loadUsersTable() {
+        const data = await api.getAllUsers();
+        if (!data.users) return;
+        document.getElementById("usersTable").innerHTML = data.users
+          .map(
+            (u) => `
+      <tr>
+        <td style="font-weight:500;">${u.name}</td>
+        <td>${u.email}</td>
+        <td>
+          <select class="role-select" onchange="changeUserRole('${u._id}', this.value)">
+            <option value="user" ${u.role === "user" ? "selected" : ""}>User</option>
+            <option value="ctv" ${u.role === "ctv" ? "selected" : ""}>Cộng tác viên</option>
+            <option value="admin" ${u.role === "admin" ? "selected" : ""}>Admin</option>
+          </select>
+        </td>
+        <td>${timeAgo(u.createdAt)}</td>
+        <td>
+          <button class="action-btn delete-btn" onclick="deleteUser('${u._id}', '${u.name}')">Xóa</button>
+        </td>
+      </tr>
+    `,
+          )
+          .join("");
+      }
+
+      async function changeUserRole(userId, newRole) {
+        const data = await api.updateUserRole(userId, newRole);
+        if (data.success) {
+          toast("Đã cập nhật quyền người dùng");
+          loadUsersTable();
+        } else {
+          toast(data.message, "error");
+          loadUsersTable();
+        }
+      }
+
+      async function deleteUser(userId, userName) {
+        if (!confirm(`Bạn có chắc muốn xóa tài khoản ${userName}?`)) return;
+        // Note: deleteUser functionality can be added to API if needed
+        toast("Chức năng xóa user sẽ được cập nhật", "info");
+      }
+
+      async function loadRequestsTable() {
+        const data = await api.getAuthorRequests();
+        const requestsEmpty = document.getElementById("requestsEmpty");
+        const requestsTable = document.getElementById("requestsTable");
+        const requestsTableBody = document.getElementById("requestsTableBody");
+
+        if (!data.requests || data.requests.length === 0) {
+          requestsEmpty.style.display = "block";
+          requestsTable.style.display = "none";
+          return;
+        }
+
+        requestsEmpty.style.display = "none";
+        requestsTable.style.display = "table";
+        requestsTableBody.innerHTML = data.requests
+          .map(
+            (r) => `
+      <tr>
+        <td style="font-weight:500;">${r.name}</td>
+        <td>${r.email}</td>
+        <td>${timeAgo(r.createdAt)}</td>
+        <td>
+          <button class="action-btn" style="background:#dcfce7;color:#15803d;margin-right:4px;" onclick="approveAuthorRequest('${r._id}')">✓ Chấp nhận</button>
+          <button class="action-btn delete-btn" onclick="rejectAuthorRequest('${r._id}')">✕ Từ chối</button>
+        </td>
+      </tr>
+    `,
+          )
+          .join("");
+      }
+
+      async function approveAuthorRequest(userId) {
+        if (!confirm("Bạn có chắc chấp nhận yêu cầu này?")) return;
+        const data = await api.approveAuthorRequest(userId);
+        if (data.success) {
+          toast("Đã chấp nhận yêu cầu");
+          loadRequestsTable();
+        } else {
+          toast(data.message, "error");
+        }
+      }
+
+      async function rejectAuthorRequest(userId) {
+        if (!confirm("Bạn có chắc từ chối yêu cầu này?")) return;
+        const data = await api.rejectAuthorRequest(userId);
+        if (data.success) {
+          toast("Đã từ chối yêu cầu");
+          loadRequestsTable();
+        } else {
+          toast(data.message, "error");
+        }
+      }
+
+      async function saveArticle() {
+        const id = document.getElementById("editId").value;
+        const title = document.getElementById("artTitle").value.trim();
+        const summary = document.getElementById("artSummary").value.trim();
+        const category = document.getElementById("artCategory").value;
+        const status = document.getElementById("artStatus").value;
+        const thumbnail = document.getElementById("artThumbnail").value.trim();
+        const tagsRaw = document.getElementById("artTags").value.trim();
+        const content = document.getElementById("artContent").innerHTML;
+        if (!title || !summary || !category || !content) {
+          toast("Vui lòng điền đầy đủ thông tin", "error");
+          return;
+        }
+        const payload = {
+          title,
+          summary,
+          category,
+          status,
+          content,
+          thumbnail,
+          tags: tagsRaw ? tagsRaw.split(",").map((t) => t.trim()) : [],
+        };
+        const data = id
+          ? await api.updateArticle(id, payload)
+          : await api.createArticle(payload);
+        if (data.success) {
+          toast(id ? "Đã cập nhật bài viết!" : "Đã tạo bài viết!");
+          resetForm();
+          showTab(null, "articles");
+        } else {
+          toast(data.message, "error");
+        }
+      }
+
+      function resetForm() {
+        ["editId", "artTitle", "artSummary", "artThumbnail", "artTags"].forEach(
+          (id) => (document.getElementById(id).value = ""),
+        );
+        document.getElementById("artCategory").value = "";
+        document.getElementById("artStatus").value = "draft";
+        document.getElementById("artContent").innerHTML = "";
+        document.getElementById("formTitle").textContent = "✏️ Viết bài mới";
+      }
+
+      function fmt(cmd) {
+        document.execCommand(cmd, false, null);
+        document.getElementById("artContent").focus();
+      }
+      function insertTag(tag) {
+        const sel = window.getSelection();
+        if (sel.rangeCount) {
+          const range = sel.getRangeAt(0);
+          const el = document.createElement(tag);
+          el.appendChild(range.extractContents());
+          range.insertNode(el);
+        }
+      }
+
+      async function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Check file size
+        if (file.size > 5 * 1024 * 1024) {
+          toast("Ảnh không được vượt quá 5MB", "error");
+          return;
+        }
+
+        // Show loading state
+        toast("Đang tải ảnh lên...", "info");
+
+        try {
+          const data = await api.uploadImage(file);
+          if (data.success) {
+            // Insert image into editor
+            const editor = document.getElementById("artContent");
+            const img = document.createElement("img");
+            img.src = data.imageUrl;
+            img.style.maxWidth = "100%";
+            img.style.height = "auto";
+            img.style.borderRadius = "4px";
+            img.style.marginTop = "12px";
+            img.style.marginBottom = "12px";
+            editor.appendChild(img);
+            toast("Tải ảnh thành công!", "success");
+            // Reset input
+            document.getElementById("imageInput").value = "";
+          } else {
+            toast(data.message || "Lỗi tải ảnh", "error");
+          }
+        } catch (error) {
+          toast("Lỗi tải ảnh: " + error.message, "error");
+        }
+      }
+
+      loadDashboard();
+    </script>
+  </body>
+</html>

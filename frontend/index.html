@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tin Tức Mới Nhất</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- NAVBAR -->
+    <nav class="navbar">
+      <div class="nav-top">
+        <a href="index.html" class="nav-logo">Tin<span>Tức</span></a>
+        <div class="nav-actions">
+          <div class="nav-search">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Tìm kiếm tin tức..."
+            />
+            <button class="btn-icon" onclick="doSearch()" title="Tìm kiếm">
+              🔍
+            </button>
+          </div>
+          <div id="authButtons"></div>
+        </div>
+      </div>
+      <div class="cat-nav">
+        <div class="cat-nav-inner">
+          <a href="#" class="cat-link active" onclick="filterCat(event, '')"
+            >Tất cả</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Thời sự')"
+            >Thời sự</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Thế giới')"
+            >Thế giới</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Kinh tế')"
+            >Kinh tế</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Công nghệ')"
+            >Công nghệ</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Thể thao')"
+            >Thể thao</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Giải trí')"
+            >Giải trí</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Sức khỏe')"
+            >Sức khỏe</a
+          >
+          <a href="#" class="cat-link" onclick="filterCat(event, 'Giáo dục')"
+            >Giáo dục</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero-section">
+      <div id="heroContent" class="hero-grid">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <section class="section">
+      <div class="content-layout">
+        <div>
+          <div class="section-header">
+            <h2 class="section-title" id="sectionTitle">Tin Mới Nhất</h2>
+          </div>
+          <div id="articlesGrid" class="article-grid">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+          <div id="pagination" class="pagination"></div>
+        </div>
+
+        <!-- Sidebar Trending -->
+        <div>
+          <div class="trending-box">
+            <h3 class="trending-title">🔥 Đọc Nhiều Nhất</h3>
+            <div id="trendingList">
+              <div class="loading"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-logo">Tin<span>Tức</span></div>
+        <p class="footer-desc">
+          Trang tin tức hàng đầu Việt Nam. Cập nhật nhanh, chính xác và đầy đủ
+          nhất.
+        </p>
+        <div class="footer-bottom"></div>
+      </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script>
+      let currentPage = 1;
+      let currentCat = "";
+      let currentSearch = "";
+
+      // Auth buttons
+      function renderAuthButtons() {
+        const user = api.getUser();
+        const el = document.getElementById("authButtons");
+        if (user) {
+          let adminLink =
+            user.role !== "user"
+              ? `<a href="admin.html" style="color:rgba(255,255,255,0.8);font-size:13px;margin-right:8px;">⚙ Quản lý</a>`
+              : "";
+          let requestBtn =
+            user.role === "user" && !user.authorRequest
+              ? `<button class="btn-outline" style="margin-right:8px;font-size:13px;padding:6px 12px;" onclick="requestAuthorRole()">📝 Yêu cầu CTV</button>`
+              : user.authorRequest
+                ? `<span style="color:#fbbf24;font-size:13px;margin-right:8px;">⏳ Chờ phê duyệt...</span>`
+                : "";
+          el.innerHTML = `${adminLink}${requestBtn}<span style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">Xin chào, ${user.name}</span><button class="btn-outline" onclick="logout()">Đăng xuất</button>`;
+        } else {
+          el.innerHTML = `<a href="login.html" class="btn-outline" style="margin-right:8px;">Đăng nhập</a><a href="register.html" class="btn-primary">Đăng ký</a>`;
+        }
+      }
+
+      function logout() {
+        api.logout();
+        renderAuthButtons();
+        toast("Đã đăng xuất", "info");
+      }
+
+      async function requestAuthorRole() {
+        if (
+          !confirm(
+            "Bạn có muốn trở thành cộng tác viên? Admin sẽ xem xét yêu cầu của bạn.",
+          )
+        )
+          return;
+        const data = await api.requestAuthor();
+        if (data.success) {
+          toast("Đã gửi yêu cầu thành công! Admin sẽ xem xét sớm.");
+          const user = api.getUser();
+          if (user) {
+            user.authorRequest = true;
+            localStorage.setItem("user", JSON.stringify(user));
+          }
+          renderAuthButtons();
+        } else {
+          toast(data.message, "error");
+        }
+      }
+
+      // Hero
+      async function loadHero() {
+        const { articles } = await api.getArticles({
+          limit: 5,
+          featured: "false",
+        });
+        if (!articles || articles.length === 0) return;
+        const main = articles[0];
+        const others = articles.slice(1, 4);
+        document.getElementById("heroContent").innerHTML = `
+      <div class="hero-main" onclick="goArticle('${main.slug}')">
+        <img src="${main.thumbnail || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=900"}" alt="${main.title}">
+        <div class="hero-overlay">
+          <span class="hero-cat" style="background:${categoryColor(main.category)}">${main.category}</span>
+          <h1 class="hero-title">${main.title}</h1>
+          <div class="hero-meta">
+            <span>✍ ${main.author?.name || "Ẩn danh"}</span>
+            <span>🕐 ${timeAgo(main.publishedAt)}</span>
+            <span>👁 ${formatViews(main.views)} lượt xem</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-sidebar">
+        ${others
+          .map(
+            (a) => `
+          <div class="sidebar-article" onclick="goArticle('${a.slug}')">
+            <img src="${a.thumbnail || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=200"}" alt="${a.title}">
+            <div>
+              <span class="article-cat" style="color:${categoryColor(a.category)}">${a.category}</span>
+              <div class="sidebar-title">${a.title}</div>
+              <div class="sidebar-meta">${timeAgo(a.publishedAt)}</div>
+            </div>
+          </div>
+        `,
+          )
+          .join("")}
+      </div>
+    `;
+      }
+
+      // Articles
+      async function loadArticles(page = 1) {
+        currentPage = page;
+        const grid = document.getElementById("articlesGrid");
+        grid.innerHTML =
+          '<div class="loading"><div class="spinner"></div></div>';
+
+        const params = { page, limit: 9 };
+        if (currentCat) params.category = currentCat;
+        if (currentSearch) params.search = currentSearch;
+
+        const data = await api.getArticles(params);
+        if (!data.articles || data.articles.length === 0) {
+          grid.innerHTML =
+            '<div class="empty-state"><h3>Không có bài viết nào</h3><p>Hãy thử tìm kiếm với từ khóa khác</p></div>';
+          document.getElementById("pagination").innerHTML = "";
+          return;
+        }
+        grid.innerHTML = data.articles
+          .map(
+            (a) => `
+      <div class="article-card" onclick="goArticle('${a.slug}')">
+        <img src="${a.thumbnail || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=400"}" alt="${a.title}" loading="lazy">
+        <div class="article-card-body">
+          <span class="article-cat" style="color:${categoryColor(a.category)}">${a.category}</span>
+          <h3 class="article-title">${a.title}</h3>
+          <p class="article-summary">${a.summary}</p>
+          <div class="article-meta">
+            <span>✍ ${a.author?.name || "Ẩn danh"}</span>
+            <span>🕐 ${timeAgo(a.publishedAt)}</span>
+            <span class="article-views">👁 ${formatViews(a.views)}</span>
+          </div>
+        </div>
+      </div>
+    `,
+          )
+          .join("");
+        renderPagination(data.page, data.pages);
+      }
+
+      function renderPagination(page, pages) {
+        if (pages <= 1) {
+          document.getElementById("pagination").innerHTML = "";
+          return;
+        }
+        let html = "";
+        for (let i = 1; i <= pages; i++) {
+          html += `<button class="page-btn ${i === page ? "active" : ""}" onclick="loadArticles(${i})">${i}</button>`;
+        }
+        document.getElementById("pagination").innerHTML = html;
+      }
+
+      // Trending
+      async function loadTrending() {
+        const { articles } = await api.getTrending();
+        document.getElementById("trendingList").innerHTML = articles
+          .map(
+            (a, i) => `
+      <div class="trending-item" onclick="goArticle('${a.slug}')">
+        <div class="trending-num">0${i + 1}</div>
+        <div class="trending-text">
+          <span class="article-cat" style="color:${categoryColor(a.category)};font-size:11px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;">${a.category}</span>
+          <div class="article-title" style="font-size:14px;">${a.title}</div>
+          <div style="font-size:12px;color:#777;margin-top:4px;">👁 ${formatViews(a.views)} lượt xem</div>
+        </div>
+      </div>
+    `,
+          )
+          .join("");
+      }
+
+      function filterCat(e, cat) {
+        e.preventDefault();
+        currentCat = cat;
+        currentSearch = "";
+        document
+          .querySelectorAll(".cat-link")
+          .forEach((l) => l.classList.remove("active"));
+        e.target.classList.add("active");
+        document.getElementById("sectionTitle").textContent =
+          cat || "Tin Mới Nhất";
+        document.getElementById("searchInput").value = "";
+        loadArticles(1);
+      }
+
+      function doSearch() {
+        const q = document.getElementById("searchInput").value.trim();
+        if (!q) return;
+        currentSearch = q;
+        currentCat = "";
+        document
+          .querySelectorAll(".cat-link")
+          .forEach((l) => l.classList.remove("active"));
+        document.getElementById("sectionTitle").textContent = `Kết quả: "${q}"`;
+        loadArticles(1);
+      }
+
+      document
+        .getElementById("searchInput")
+        .addEventListener("keydown", (e) => {
+          if (e.key === "Enter") doSearch();
+        });
+
+      function goArticle(slug) {
+        window.location.href = `article.html?slug=${slug}`;
+      }
+
+      // Init
+      renderAuthButtons();
+      loadHero();
+      loadArticles();
+      loadTrending();
+    </script>
+  </body>
+</html>

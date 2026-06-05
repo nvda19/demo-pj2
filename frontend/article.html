@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tin Tức - Bài viết</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-top">
+        <a href="index.html" class="nav-logo">Tin<span>Tức</span></a>
+        <div class="nav-actions">
+          <div id="authButtons"></div>
+        </div>
+      </div>
+    </nav>
+
+    <div id="pageContent">
+      <div class="loading" style="height: 60vh">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-logo">Tin<span>Tức</span></div>
+        <div class="footer-bottom"></div>
+      </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script>
+      const slug = new URLSearchParams(location.search).get("slug");
+      let articleId = null;
+      let isLiked = false;
+      function escapeHtml(str = "") {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function renderAuth() {
+        const user = api.getUser();
+        const el = document.getElementById("authButtons");
+        if (user) {
+          el.innerHTML = `<span style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">${user.name}</span><button class="btn-outline" onclick="api.logout();location.href='index.html'">Đăng xuất</button>`;
+        } else {
+          el.innerHTML = `<a href="login.html" class="btn-outline" style="margin-right:8px;">Đăng nhập</a><a href="register.html" class="btn-primary">Đăng ký</a>`;
+        }
+      }
+
+      async function loadArticle() {
+        if (!slug) {
+          location.href = "index.html";
+          return;
+        }
+        const data = await api.getArticle(slug);
+        if (!data.success) {
+          document.getElementById("pageContent").innerHTML =
+            '<div class="empty-state" style="height:60vh"><h3>Không tìm thấy bài viết</h3><p><a href="index.html" style="color:#c0392b;">← Về trang chủ</a></p></div>';
+          return;
+        }
+        const a = data.article;
+        articleId = a._id;
+        document.title = `${escapeHtml(a.title)} - Tin Tức`;
+
+        const user = api.getUser();
+        isLiked = user ? a.likes.includes(user.id) : false;
+
+        document.getElementById("pageContent").innerHTML = `
+      <div class="article-page">
+        <nav style="font-size:13px;color:#777;margin-bottom:20px;">
+          <a href="index.html" style="color:#c0392b;">Trang chủ</a> / 
+          <a href="index.html" style="color:#c0392b;">${a.category}</a> / 
+          <span>${a.title.substring(0, 40)}...</span>
+        </nav>
+        <div class="article-header">
+          <span class="article-cat" style="color:${categoryColor(a.category)};font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;">${a.category}</span>
+          <h1>${escapeHtml(a.title)}</h1>
+          <p class="summary">${escapeHtml(a.summary)}</p>
+          <div class="article-author">
+            <div class="author-avatar" style="background:${categoryColor(a.category)}">${(a.author?.name || "A")[0]}</div>
+            <div class="author-info">
+              <div class="author-name">${escapeHtml(a.author?.name || "Ẩn danh")}</div>
+              ${a.author?.bio ? `<div style="font-size:13px;color:#777;">${escapeHtml(a.author.bio)}</div>` : ""}
+              <div class="article-time">📅 ${new Date(a.publishedAt).toLocaleDateString("vi-VN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} · 👁 ${formatViews(a.views)} lượt xem</div>
+            </div>
+          </div>
+        </div>
+
+        ${a.thumbnail ? `<img src="${a.thumbnail}" alt="${escapeHtml(a.title)}" class="hero-img">` : ""}
+
+        <div class="article-body">${a.content}</div>
+
+        <div class="article-actions">
+          <button class="like-btn ${isLiked ? "liked" : ""}" id="likeBtn" onclick="toggleLike()">
+            ${isLiked ? "❤️" : "🤍"} <span id="likeCount">${a.likes.length}</span> Yêu thích
+          </button>
+          <span style="margin-left:auto;font-size:14px;color:#777;">💬 ${a.comments.length} bình luận</span>
+        </div>
+
+        ${
+          a.tags && a.tags.length
+            ? `
+          <div style="margin-bottom:32px;">
+            ${a.tags.map((t) => `<span style="display:inline-block;background:#f5f5f5;padding:5px 12px;margin:4px;border-radius:20px;font-size:13px;color:#444;">#${t}</span>`).join("")}
+          </div>
+        `
+            : ""
+        }
+
+        <div class="comments-section">
+          <h2 class="comments-title">Bình luận (${a.comments.length})</h2>
+          ${
+            api.isLoggedIn()
+              ? `
+            <div class="comment-form" style="margin-bottom:32px;">
+              <textarea id="commentInput" placeholder="Chia sẻ suy nghĩ của bạn..."></textarea>
+              <button class="btn-primary" onclick="addComment()">Gửi bình luận</button>
+            </div>
+          `
+              : `<div style="background:#f5f5f5;padding:20px;border-radius:4px;text-align:center;margin-bottom:32px;font-size:15px;">
+            <a href="login.html" style="color:#c0392b;font-weight:600;">Đăng nhập</a> để bình luận
+          </div>`
+          }
+          <div id="commentsList">
+            ${
+              a.comments.length === 0
+                ? '<div class="empty-state"><p>Chưa có bình luận. Hãy là người đầu tiên!</p></div>'
+                : a.comments
+                    .map(
+                      (c) => `
+                <div class="comment" id="comment-${c._id}">
+                  <div class="comment-avatar">${c.name[0]}</div>
+                  <div class="comment-content">
+                    <span class="name">${escapeHtml(c.name)}</span>
+                    <span class="time">${timeAgo(c.createdAt)}</span>
+                    <p class="comment-text">${escapeHtml(c.content)}</p>
+                    <div class="comment-actions">
+                      ${api.isLoggedIn() ? `<button class="btn-link" onclick="toggleReplyForm('${c._id}')">Trả lời</button>` : ""}
+                      ${user && (user.id === (c.user && (c.user._id || c.user)) || user.role === "admin") ? `<button class="btn-link" onclick="deleteComment('${c._id}')">Xóa</button>` : ""}
+                    </div>
+                    <div class="replies">
+                      ${
+                        c.replies && c.replies.length
+                          ? c.replies
+                              .map(
+                                (r) => `
+                        <div class="reply" id="reply-${r._id}">
+                          <div class="reply-avatar">${r.name[0]}</div>
+                          <div class="reply-content">
+                            <span class="name">${escapeHtml(r.name)}</span>
+                            <span class="time">${timeAgo(r.createdAt)}</span>
+                            <p class="comment-text">${escapeHtml(r.content)}</p>
+                            <div class="reply-actions">
+                              ${user && (user.id === (r.user && (r.user._id || r.user)) || user.role === "admin") ? `<button class="btn-link" onclick="deleteReply('${c._id}','${r._id}')">Xóa</button>` : ""}
+                            </div>
+                          </div>
+                        </div>
+                      `,
+                              )
+                              .join("")
+                          : ""
+                      }
+                    </div>
+                    ${api.isLoggedIn() ? `<div class="reply-form" id="reply-form-${c._id}" style="display:none;margin-top:8px;"><textarea id="reply-input-${c._id}" placeholder="Viết phản hồi..."></textarea><button class="btn-primary" onclick="submitReply('${c._id}')">Gửi</button></div>` : ""}
+                  </div>
+                </div>
+              `,
+                    )
+                    .join("")
+            }
+          </div>
+        </div>
+      </div>
+    `;
+      }
+
+      async function toggleLike() {
+        if (!api.isLoggedIn()) {
+          toast("Vui lòng đăng nhập để thích bài viết", "info");
+          return;
+        }
+        const data = await api.likeArticle(articleId);
+        if (data.success) {
+          isLiked = data.liked;
+          document.getElementById("likeBtn").className =
+            `like-btn ${isLiked ? "liked" : ""}`;
+          document.getElementById("likeBtn").innerHTML =
+            `${isLiked ? "❤️" : "🤍"} <span id="likeCount">${data.likes}</span> Yêu thích`;
+        }
+      }
+
+      async function addComment() {
+        const content = document.getElementById("commentInput").value.trim();
+        if (!content) {
+          toast("Vui lòng nhập nội dung bình luận", "error");
+          return;
+        }
+        const data = await api.addComment(articleId, content);
+        if (data.success) {
+          document.getElementById("commentInput").value = "";
+          const c = data.comment;
+          const user = api.getUser();
+          const newComment = `
+            <div class="comment" id="comment-${c._id}">
+              <div class="comment-avatar">${user.name[0]}</div>
+              <div class="comment-content">
+                <span class="name">${escapeHtml(user.name)}</span>
+                <span class="time">vừa xong</span>
+                <p class="comment-text">${escapeHtml(c.content)}</p>
+                <div class="comment-actions">
+                  <button class="btn-link" onclick="toggleReplyForm('${c._id}')">Trả lời</button>
+                </div>
+                <div class="replies"></div>
+                <div class="reply-form" id="reply-form-${c._id}" style="display:none;margin-top:8px;"><textarea id="reply-input-${c._id}" placeholder="Viết phản hồi..."></textarea><button class="btn-primary" onclick="submitReply('${c._id}')">Gửi</button></div>
+              </div>
+            </div>
+          `;
+          const list = document.getElementById("commentsList");
+          if (list.querySelector(".empty-state")) list.innerHTML = "";
+          list.insertAdjacentHTML("afterbegin", newComment);
+          toast("Đã thêm bình luận!");
+        } else {
+          toast(data.message, "error");
+        }
+      }
+
+      function toggleReplyForm(commentId) {
+        const el = document.getElementById(`reply-form-${commentId}`);
+        if (!el) return;
+        el.style.display = el.style.display === "none" ? "block" : "none";
+      }
+
+      async function submitReply(commentId) {
+        const input = document.getElementById(`reply-input-${commentId}`);
+        if (!input) return;
+        const content = input.value.trim();
+        if (!content) {
+          toast("Vui lòng nhập nội dung phản hồi", "error");
+          return;
+        }
+        const data = await api.addReply(articleId, commentId, content);
+        if (data.success) {
+          input.value = "";
+          const r = data.reply;
+          const user = api.getUser();
+          const replyHtml = `
+            <div class="reply" id="reply-${r._id}">
+              <div class="reply-avatar">${escapeHtml(user.name[0])}</div>
+              <div class="reply-content">
+                <span class="name">${escapeHtml(user.name)}</span>
+                <span class="time">vừa xong</span>
+                <p class="comment-text">${escapeHtml(r.content)}</p>
+                <div class="reply-actions">
+                  ${user && (user.id === (r.user && (r.user._id || r.user)) || user.role === "admin") ? `<button class="btn-link" onclick="deleteReply('${commentId}','${r._id}')">Xóa</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+          const commentEl = document.getElementById(`comment-${commentId}`);
+          if (commentEl) {
+            let repliesEl = commentEl.querySelector(".replies");
+            if (!repliesEl) {
+              repliesEl = document.createElement("div");
+              repliesEl.className = "replies";
+              commentEl
+                .querySelector(".comment-content")
+                .appendChild(repliesEl);
+            }
+            repliesEl.insertAdjacentHTML("beforeend", replyHtml);
+          }
+          toast("Đã trả lời!");
+        } else {
+          toast(data.message || "Lỗi", "error");
+        }
+      }
+
+      async function deleteComment(commentId) {
+        if (!confirm("Xác nhận xóa bình luận này?")) return;
+        const data = await api.deleteComment(articleId, commentId);
+        if (data.success) {
+          const el = document.getElementById(`comment-${commentId}`);
+          if (el) el.remove();
+          toast("Đã xóa bình luận");
+        } else {
+          toast(data.message || "Lỗi", "error");
+        }
+      }
+
+      async function deleteReply(commentId, replyId) {
+        if (!confirm("Xác nhận xóa phản hồi này?")) return;
+        const data = await api.deleteReply(articleId, commentId, replyId);
+        if (data.success) {
+          const el = document.getElementById(`reply-${replyId}`);
+          if (el) el.remove();
+          toast("Đã xóa phản hồi");
+        } else {
+          toast(data.message || "Lỗi", "error");
+        }
+      }
+
+      renderAuth();
+      loadArticle();
+    </script>
+  </body>
+</html>
