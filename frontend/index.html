@@ -113,17 +113,15 @@
         const user = api.getUser();
         const el = document.getElementById("authButtons");
         if (user) {
-          let adminLink =
-            user.role !== "user"
-              ? `<a href="admin.html" style="color:rgba(255,255,255,0.8);font-size:13px;margin-right:8px;">⚙ Quản lý</a>`
-              : "";
-          let requestBtn =
-            user.role === "user" && !user.authorRequest
-              ? `<button class="btn-outline" style="margin-right:8px;font-size:13px;padding:6px 12px;" onclick="requestAuthorRole()">📝 Yêu cầu CTV</button>`
-              : user.authorRequest
-                ? `<span style="color:#fbbf24;font-size:13px;margin-right:8px;">⏳ Chờ phê duyệt...</span>`
-                : "";
-          el.innerHTML = `${adminLink}${requestBtn}<span style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">Xin chào, ${user.name}</span><button class="btn-outline" onclick="logout()">Đăng xuất</button>`;
+          el.innerHTML = `
+            <a href="profile.html" style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">
+              👤 Hồ sơ
+            </a>
+            <span style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">
+              Xin chào, ${user.name}
+            </span>
+            <button class="btn-outline" onclick="logout()">Đăng xuất</button>
+`;
         } else {
           el.innerHTML = `<a href="login.html" class="btn-outline" style="margin-right:8px;">Đăng nhập</a><a href="register.html" class="btn-primary">Đăng ký</a>`;
         }
@@ -156,15 +154,45 @@
         }
       }
 
+      //
+      function sortByUserInterests(articles) {
+        const user = api.getUser();
+
+        if (
+          !user ||
+          !Array.isArray(user.interests) ||
+          user.interests.length === 0
+        ) {
+          return articles;
+        }
+
+        return [...articles].sort((a, b) => {
+          const aMatch = user.interests.includes(a.category) ? 1 : 0;
+          const bMatch = user.interests.includes(b.category) ? 1 : 0;
+
+          if (aMatch !== bMatch) {
+            return bMatch - aMatch;
+          }
+
+          return (
+            new Date(b.publishedAt || b.createdAt) -
+            new Date(a.publishedAt || a.createdAt)
+          );
+        });
+      }
+
       // Hero
       async function loadHero() {
         const { articles } = await api.getArticles({
           limit: 5,
           featured: "false",
         });
+
         if (!articles || articles.length === 0) return;
-        const main = articles[0];
-        const others = articles.slice(1, 4);
+
+        const personalizedArticles = sortByUserInterests(articles);
+        const main = personalizedArticles[0];
+        const others = personalizedArticles.slice(1, 4);
         document.getElementById("heroContent").innerHTML = `
       <div class="hero-main" onclick="goArticle('${main.slug}')">
         <img src="${main.thumbnail || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=900"}" alt="${main.title}">
@@ -204,7 +232,7 @@
         grid.innerHTML =
           '<div class="loading"><div class="spinner"></div></div>';
 
-        const params = { page, limit: 9 };
+        const params = { page, limit: 30 };
         if (currentCat) params.category = currentCat;
         if (currentSearch) params.search = currentSearch;
 
@@ -215,7 +243,12 @@
           document.getElementById("pagination").innerHTML = "";
           return;
         }
-        grid.innerHTML = data.articles
+        const articlesToRender =
+          !currentCat && !currentSearch
+            ? sortByUserInterests(data.articles)
+            : data.articles;
+
+        grid.innerHTML = articlesToRender
           .map(
             (a) => `
       <div class="article-card" onclick="goArticle('${a.slug}')">
@@ -270,27 +303,45 @@
 
       function filterCat(e, cat) {
         e.preventDefault();
+
         currentCat = cat;
         currentSearch = "";
+
         document
           .querySelectorAll(".cat-link")
           .forEach((l) => l.classList.remove("active"));
+
         e.target.classList.add("active");
+
         document.getElementById("sectionTitle").textContent =
           cat || "Tin Mới Nhất";
+
         document.getElementById("searchInput").value = "";
+
+        // Nếu bấm Tất cả thì hiện hero, nếu bấm chuyên mục thì ẩn hero
+        document.querySelector(".hero-section").style.display = cat
+          ? "none"
+          : "block";
+
         loadArticles(1);
       }
 
       function doSearch() {
         const q = document.getElementById("searchInput").value.trim();
         if (!q) return;
+
         currentSearch = q;
         currentCat = "";
+
         document
           .querySelectorAll(".cat-link")
           .forEach((l) => l.classList.remove("active"));
+
         document.getElementById("sectionTitle").textContent = `Kết quả: "${q}"`;
+
+        // Ẩn hero khi tìm kiếm/tag
+        document.querySelector(".hero-section").style.display = "none";
+
         loadArticles(1);
       }
 
@@ -301,12 +352,39 @@
         });
 
       function goArticle(slug) {
-        window.location.href = `article.html?slug=${slug}`;
+        window.location.href = `article.html?slug=${encodeURIComponent(slug)}`;
       }
+      function initFromUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        const tag = params.get("tag");
 
+        if (tag) {
+          currentSearch = tag;
+          currentCat = "";
+
+          document.getElementById("searchInput").value = tag;
+          document.getElementById("sectionTitle").textContent = `Tag: #${tag}`;
+
+          document
+            .querySelectorAll(".cat-link")
+            .forEach((l) => l.classList.remove("active"));
+
+          document.querySelector(".hero-section").style.display = "none";
+
+          return true;
+        }
+
+        return false;
+      }
       // Init
       renderAuthButtons();
-      loadHero();
+
+      const hasUrlFilter = initFromUrlParams();
+
+      if (!hasUrlFilter) {
+        loadHero();
+      }
+
       loadArticles();
       loadTrending();
     </script>

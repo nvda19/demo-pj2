@@ -47,7 +47,7 @@
         const user = api.getUser();
         const el = document.getElementById("authButtons");
         if (user) {
-          el.innerHTML = `<span style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">${user.name}</span><button class="btn-outline" onclick="api.logout();location.href='index.html'">Đăng xuất</button>`;
+          el.innerHTML = `<a href="profile.html" style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">👤 Hồ sơ</a><span style="color:rgba(255,255,255,0.8);font-size:14px;margin-right:8px;">${user.name}</span><button class="btn-outline" onclick="api.logout();location.href='index.html'">Đăng xuất</button>`;
         } else {
           el.innerHTML = `<a href="login.html" class="btn-outline" style="margin-right:8px;">Đăng nhập</a><a href="register.html" class="btn-primary">Đăng ký</a>`;
         }
@@ -100,6 +100,11 @@
           <button class="like-btn ${isLiked ? "liked" : ""}" id="likeBtn" onclick="toggleLike()">
             ${isLiked ? "❤️" : "🤍"} <span id="likeCount">${a.likes.length}</span> Yêu thích
           </button>
+
+          <button class="share-btn" onclick="copyArticleLink()">
+            🔗 Copy link
+          </button>
+
           <span style="margin-left:auto;font-size:14px;color:#777;">💬 ${a.comments.length} bình luận</span>
         </div>
 
@@ -107,11 +112,34 @@
           a.tags && a.tags.length
             ? `
           <div style="margin-bottom:32px;">
-            ${a.tags.map((t) => `<span style="display:inline-block;background:#f5f5f5;padding:5px 12px;margin:4px;border-radius:20px;font-size:13px;color:#444;">#${t}</span>`).join("")}
+            ${a.tags
+              .map(
+                (t) => `
+                  <span
+                    class="tag-chip"
+                    onclick="goTag('${encodeURIComponent(t)}')"
+                  >
+                    #${escapeHtml(t)}
+                  </span>
+                `,
+              )
+              .join("")}
           </div>
         `
             : ""
         }
+
+        <section class="related-section">
+          <div class="section-header">
+            <h2 class="section-title">Bài viết liên quan</h2>
+          </div>
+
+          <div id="relatedArticles" class="related-grid">
+            <div class="loading">
+              <div class="spinner"></div>
+            </div>
+          </div>
+        </section>
 
         <div class="comments-section">
           <h2 class="comments-title">Bình luận (${a.comments.length})</h2>
@@ -178,6 +206,7 @@
         </div>
       </div>
     `;
+        loadRelatedArticles(a.category, a.slug);
       }
 
       async function toggleLike() {
@@ -227,6 +256,22 @@
           toast("Đã thêm bình luận!");
         } else {
           toast(data.message, "error");
+        }
+      }
+
+      async function copyArticleLink() {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          toast("Đã copy link bài viết");
+        } catch (error) {
+          const tempInput = document.createElement("input");
+          tempInput.value = window.location.href;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand("copy");
+          tempInput.remove();
+
+          toast("Đã copy link bài viết");
         }
       }
 
@@ -306,6 +351,89 @@
 
       renderAuth();
       loadArticle();
+
+      async function loadRelatedArticles(category, currentSlug) {
+        const relatedBox = document.getElementById("relatedArticles");
+
+        if (!relatedBox || !category) return;
+
+        relatedBox.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+    </div>
+  `;
+
+        try {
+          const data = await api.getArticles({
+            category,
+            limit: 6,
+          });
+
+          if (!data.success || !data.articles || data.articles.length === 0) {
+            relatedBox.innerHTML = `
+        <div class="empty-state">
+          <p>Chưa có bài viết liên quan</p>
+        </div>
+      `;
+            return;
+          }
+
+          const relatedArticles = data.articles
+            .filter((article) => article.slug !== currentSlug)
+            .slice(0, 4);
+
+          if (relatedArticles.length === 0) {
+            relatedBox.innerHTML = `
+        <div class="empty-state">
+          <p>Chưa có bài viết liên quan</p>
+        </div>
+      `;
+            return;
+          }
+
+          relatedBox.innerHTML = relatedArticles
+            .map(
+              (article) => `
+          <div class="related-card" onclick="goArticle('${article.slug}')">
+            <img
+              src="${article.thumbnail || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=400"}"
+              alt="${article.title}"
+              loading="lazy"
+            />
+
+            <div class="related-card-body">
+              <span class="article-cat" style="color:${categoryColor(article.category)}">
+                ${article.category}
+              </span>
+
+              <h3>${article.title}</h3>
+
+              <div class="related-meta">
+                <span>🕐 ${timeAgo(article.publishedAt || article.createdAt)}</span>
+                <span>👁 ${formatViews(article.views)}</span>
+              </div>
+            </div>
+          </div>
+        `,
+            )
+            .join("");
+        } catch (error) {
+          console.error(error);
+
+          relatedBox.innerHTML = `
+      <div class="empty-state">
+        <p>Không thể tải bài viết liên quan</p>
+      </div>
+    `;
+        }
+      }
+      function goArticle(slug) {
+        window.location.href = `article.html?slug=${encodeURIComponent(slug)}`;
+      }
+
+      function goTag(tag) {
+        window.location.href = `index.html?tag=${tag}`;
+      }
     </script>
   </body>
 </html>

@@ -49,13 +49,23 @@
 
           <div class="form-group">
             <label for="password">Mật khẩu</label>
-            <input
-              type="password"
-              id="password"
-              placeholder="Ít nhất 6 ký tự"
-            />
-          </div>
 
+            <div class="password-field">
+              <input
+                type="password"
+                id="password"
+                placeholder="Ít nhất 6 ký tự"
+              />
+
+              <button
+                type="button"
+                class="toggle-password"
+                onclick="togglePassword('password', this)"
+              >
+                👁
+              </button>
+            </div>
+          </div>
           <button class="btn-primary form-btn" type="submit" id="regBtn">
             Đăng ký
           </button>
@@ -129,7 +139,7 @@
           if (data.success) {
             toast("Đăng ký thành công!");
             setTimeout(() => {
-              location.href = "index.html";
+              location.href = "interests.html";
             }, 800);
           } else {
             showError(data.message || "Đăng ký thất bại");
@@ -142,6 +152,20 @@
           btn.disabled = false;
         }
       });
+
+      function togglePassword(inputId, button) {
+        const input = document.getElementById(inputId);
+
+        if (!input) return;
+
+        if (input.type === "password") {
+          input.type = "text";
+          button.textContent = "🙈";
+        } else {
+          input.type = "password";
+          button.textContent = "👁";
+        }
+      }
     </script>
   </body>
 </html>

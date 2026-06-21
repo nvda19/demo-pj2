@@ -86,11 +86,12 @@ class NewsAPI {
   }
 
   // AUTH
-  async register(name, email, password) {
+  async register(name, email, password, interests = []) {
     const data = await this.request("/auth/register", "POST", {
       name,
       email,
       password,
+      interests,
     });
 
     if (data && data.success) {
@@ -240,6 +241,16 @@ class NewsAPI {
     return this.request(`/articles/admin/${encodeURIComponent(id)}`);
   }
 
+  async approveArticle(id) {
+    return this.request(`/articles/${encodeURIComponent(id)}/approve`, "PUT");
+  }
+
+  async rejectArticle(id, reason) {
+    return this.request(`/articles/${encodeURIComponent(id)}/reject`, "PUT", {
+      reason,
+    });
+  }
+
   // IMAGE UPLOAD
   async uploadImage(file) {
     try {
@@ -307,6 +318,10 @@ class NewsAPI {
     });
   }
 
+  async deleteUser(userId) {
+    return this.request(`/auth/users/${encodeURIComponent(userId)}`, "DELETE");
+  }
+
   // CTV REQUESTS
   async requestCTV() {
     return this.request("/auth/request-author", "POST");
@@ -345,6 +360,69 @@ class NewsAPI {
 
   async rejectAuthorRequest(userId) {
     return this.rejectCTVRequest(userId);
+  }
+
+  async getProfile() {
+    return this.request("/auth/me");
+  }
+
+  async updateProfile(name, bio) {
+    const data = await this.request("/auth/profile", "PUT", {
+      name,
+      bio,
+    });
+
+    if (data && data.success && data.user) {
+      const currentUser = this.getUser() || {};
+
+      const updatedUser = {
+        ...currentUser,
+        id: data.user._id || data.user.id || currentUser.id,
+        name: data.user.name,
+        email: data.user.email,
+        role: data.user.role,
+        avatar: data.user.avatar,
+        authorRequest: data.user.authorRequest,
+        interests: data.user.interests,
+        bio: data.user.bio,
+      };
+
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+    }
+
+    return data;
+  }
+
+  async changePassword(currentPassword, newPassword) {
+    return this.request("/auth/change-password", "PUT", {
+      currentPassword,
+      newPassword,
+    });
+  }
+  async updateInterests(interests) {
+    const data = await this.request("/auth/interests", "PUT", {
+      interests,
+    });
+
+    if (data && data.success && data.user) {
+      const currentUser = this.getUser() || {};
+
+      const updatedUser = {
+        ...currentUser,
+        id: data.user._id || data.user.id || currentUser.id,
+        name: data.user.name,
+        email: data.user.email,
+        role: data.user.role,
+        avatar: data.user.avatar,
+        authorRequest: data.user.authorRequest,
+        interests: data.user.interests,
+        bio: data.user.bio,
+      };
+
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+    }
+
+    return data;
   }
 }
 

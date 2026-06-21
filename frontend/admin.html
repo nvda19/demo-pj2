@@ -389,6 +389,7 @@
                 pending: "Chờ duyệt",
                 draft: "Nháp",
                 archived: "Lưu trữ",
+                rejected: "Bị từ chối",
               }[a.status]
             }</span></td>
             <td>${formatViews(a.views)}</td>
@@ -406,7 +407,13 @@
           .map(
             (a) => `
       <tr>
-        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">${a.title}</td>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;"><strong>${a.title}</strong>
+  ${
+    a.status === "rejected" && a.rejectReason
+      ? `<div class="reject-reason">Lý do từ chối: ${a.rejectReason}</div>`
+      : ""
+  }
+</td>
         <td><span style="color:${categoryColor(a.category)};font-size:13px;font-weight:600;">${a.category}</span></td>
         <td><span class="status-badge status-${a.status}">${
           {
@@ -414,11 +421,20 @@
             pending: "Chờ duyệt",
             draft: "Nháp",
             archived: "Lưu trữ",
+            rejected: "Bị từ chối",
           }[a.status]
         }</span></td>
         <td>${formatViews(a.views)}</td>
         <td>${timeAgo(a.createdAt)}</td>
         <td>
+          ${
+            user.role === "admin" && a.status === "pending"
+              ? `
+      <button class="action-btn" style="background:#dcfce7;color:#15803d;margin-right:4px;" onclick="approveArticle('${a._id}')">Duyệt</button>
+      <button class="action-btn delete-btn" onclick="rejectArticle('${a._id}')">Từ chối</button>
+    `
+              : ""
+          }
           <button class="action-btn edit-btn" onclick='editArticle(${JSON.stringify(a)})'>Sửa</button>
           <button class="action-btn delete-btn" onclick="deleteArticle('${a._id}')">Xóa</button>
         </td>
@@ -447,6 +463,41 @@
             toast(d.message || "Không tải được nội dung bài viết", "error");
           }
         });
+      }
+
+      async function approveArticle(id) {
+        if (!confirm("Bạn có chắc muốn duyệt và đăng bài viết này?")) return;
+
+        const data = await api.approveArticle(id);
+
+        if (data.success) {
+          toast("Đã duyệt bài viết");
+          loadArticlesTable();
+          loadDashboard();
+        } else {
+          toast(data.message || "Không thể duyệt bài viết", "error");
+        }
+      }
+
+      async function rejectArticle(id) {
+        const reason = prompt("Nhập lý do từ chối bài viết:");
+
+        if (reason === null) return;
+
+        if (!reason.trim()) {
+          toast("Vui lòng nhập lý do từ chối", "error");
+          return;
+        }
+
+        const data = await api.rejectArticle(id, reason.trim());
+
+        if (data.success) {
+          toast("Đã từ chối bài viết");
+          loadArticlesTable();
+          loadDashboard();
+        } else {
+          toast(data.message || "Không thể từ chối bài viết", "error");
+        }
       }
 
       async function deleteArticle(id) {
@@ -495,10 +546,19 @@
         }
       }
 
-      async function deleteUser(userId, userName) {
-        if (!confirm(`Bạn có chắc muốn xóa tài khoản ${userName}?`)) return;
-        // Note: deleteUser functionality can be added to API if needed
-        toast("Chức năng xóa user sẽ được cập nhật", "info");
+      async function deleteUser(userId) {
+        if (!confirm("Bạn có chắc muốn xóa người dùng này không?")) {
+          return;
+        }
+
+        const data = await api.deleteUser(userId);
+
+        if (data.success) {
+          toast("Xóa người dùng thành công");
+          loadUsersTable();
+        } else {
+          toast(data.message || "Xóa người dùng thất bại", "error");
+        }
       }
 
       async function loadRequestsTable() {

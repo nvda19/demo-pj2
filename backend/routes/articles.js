@@ -57,7 +57,7 @@ router.get(
         .populate("author", "name avatar")
         .sort({ createdAt: -1 })
         .select(
-          "title slug category status views publishedAt createdAt summary thumbnail tags _id",
+          "title slug category status views publishedAt createdAt summary thumbnail tags rejectReason rejectedAt _id",
         );
 
       res.json({
@@ -122,6 +122,53 @@ router.get("/trending", async (req, res) => {
       .limit(5)
       .select("title slug thumbnail category views publishedAt author");
     res.json({ success: true, articles });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// @POST /api/articles/upload - Upload image for article
+router.post(
+  "/upload",
+  protect,
+  authorize("ctv", "admin"),
+  upload.single("image"),
+  async (req, res) => {
+    try {
+      if (!req.file) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Vui lòng chọn ảnh" });
+      }
+
+      const imageUrl = `/uploads/images/${req.file.filename}`;
+      res.json({
+        success: true,
+        message: "Tải ảnh thành công",
+        imageUrl,
+      });
+    } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+    }
+  },
+);
+
+// @GET /api/articles/:slug - Get single article
+router.get("/:slug", async (req, res) => {
+  try {
+    const article = await Article.findOneAndUpdate(
+      { slug: req.params.slug, status: "published" },
+      { $inc: { views: 1 } },
+      { new: true },
+    )
+      .populate("author", "name avatar bio")
+      .populate("comments.user comments.replies.user", "name avatar");
+
+    if (!article)
+      return res
+        .status(404)
+        .json({ success: false, message: "Không tìm thấy bài viết" });
+    res.json({ success: true, article });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -311,24 +358,96 @@ router.delete(
   },
 );
 
-// @GET /api/articles/:slug - Get single article
-router.get("/:slug", async (req, res) => {
+// @PUT /api/articles/:id/approve - Admin approve pending article
+router.put("/:id/approve", protect, authorize("admin"), async (req, res) => {
   try {
-    const article = await Article.findOneAndUpdate(
-      { slug: req.params.slug, status: "published" },
-      { $inc: { views: 1 } },
-      { new: true },
-    )
-      .populate("author", "name avatar bio")
-      .populate("comments.user comments.replies.user", "name avatar");
+    const article = await Article.findById(req.params.id);
 
-    if (!article)
-      return res
-        .status(404)
-        .json({ success: false, message: "Không tìm thấy bài viết" });
-    res.json({ success: true, article });
+    if (!article) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy bài viết",
+      });
+    }
+
+    if (article.status !== "pending" && article.status !== "rejected") {
+      return res.status(400).json({
+        success: false,
+        message: "Chỉ có thể duyệt bài đang chờ duyệt hoặc đã bị từ chối",
+      });
+    }
+
+    article.status = "published";
+    article.publishedAt = new Date();
+    article.rejectReason = "";
+    article.rejectedAt = undefined;
+
+    await article.save();
+
+    res.json({
+      success: true,
+      message: "Đã duyệt và đăng bài viết",
+      article,
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+});
+
+// @PUT /api/articles/:id/reject - Admin reject pending article with reason
+router.put("/:id/reject", protect, authorize("admin"), async (req, res) => {
+  try {
+    const reason = req.body.reason ? req.body.reason.trim() : "";
+
+    if (!reason) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập lý do từ chối",
+      });
+    }
+
+    if (reason.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: "Lý do từ chối không được vượt quá 500 ký tự",
+      });
+    }
+
+    const article = await Article.findById(req.params.id);
+
+    if (!article) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy bài viết",
+      });
+    }
+
+    if (article.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Chỉ có thể từ chối bài viết đang chờ duyệt",
+      });
+    }
+
+    article.status = "rejected";
+    article.rejectReason = escapeHtml(reason);
+    article.rejectedAt = new Date();
+
+    await article.save();
+
+    res.json({
+      success: true,
+      message: "Đã từ chối bài viết",
+      article,
+    });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message,
+    });
   }
 });
 
@@ -431,9 +550,13 @@ router.put("/:id", protect, authorize("ctv", "admin"), async (req, res) => {
     });
 
     if (req.user.role === "ctv") {
-      if (updateData.status === "published") {
+      const requestedStatus = updateData.status || article.status;
+
+      if (requestedStatus === "published" || requestedStatus === "pending") {
         updateData.status = "pending";
-      } else if (updateData.status !== undefined) {
+        updateData.rejectReason = "";
+        updateData.rejectedAt = undefined;
+      } else {
         updateData.status = "draft";
       }
 
@@ -543,31 +666,5 @@ router.post("/:id/dislike", protect, async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
-
-// @POST /api/articles/upload - Upload image for article
-router.post(
-  "/upload",
-  protect,
-  authorize("ctv", "admin"),
-  upload.single("image"),
-  async (req, res) => {
-    try {
-      if (!req.file) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Vui lòng chọn ảnh" });
-      }
-
-      const imageUrl = `/uploads/images/${req.file.filename}`;
-      res.json({
-        success: true,
-        message: "Tải ảnh thành công",
-        imageUrl,
-      });
-    } catch (err) {
-      res.status(400).json({ success: false, message: err.message });
-    }
-  },
-);
 
 module.exports = router;

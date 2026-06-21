@@ -67,8 +67,16 @@ const ArticleSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["draft", "pending", "published", "archived"],
+    enum: ["draft", "pending", "published", "archived", "rejected"],
     default: "draft",
+  },
+  rejectReason: {
+    type: String,
+    default: "",
+    maxlength: [500, "Lý do từ chối không quá 500 ký tự"],
+  },
+  rejectedAt: {
+    type: Date,
   },
   featured: {
     type: Boolean,

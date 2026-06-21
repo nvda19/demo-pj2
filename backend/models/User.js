@@ -36,6 +36,11 @@ const UserSchema = new mongoose.Schema(
       default: "user",
     },
 
+    interests: {
+      type: [String],
+      default: [],
+    },
+
     authorRequest: {
       type: Boolean,
       default: false,

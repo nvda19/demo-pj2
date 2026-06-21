@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chọn lĩnh vực quan tâm</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <div class="interest-page">
+      <div class="interest-box">
+        <a href="index.html" class="auth-logo">Tin<span>Tức</span></a>
+
+        <h1>Bạn quan tâm điều gì?</h1>
+        <p>
+          Chọn một vài lĩnh vực bạn thích để chúng tôi đề xuất nội dung phù hợp
+          hơn.
+        </p>
+
+        <div id="errorMsg" class="interest-error"></div>
+
+        <div class="interest-select-list">
+          <button type="button" class="interest-option" data-value="Thời sự">
+            Thời sự
+          </button>
+
+          <button type="button" class="interest-option" data-value="Thế giới">
+            Thế giới
+          </button>
+
+          <button type="button" class="interest-option" data-value="Kinh tế">
+            Kinh tế
+          </button>
+
+          <button type="button" class="interest-option" data-value="Công nghệ">
+            Công nghệ
+          </button>
+
+          <button type="button" class="interest-option" data-value="Thể thao">
+            Thể thao
+          </button>
+
+          <button type="button" class="interest-option" data-value="Giải trí">
+            Giải trí
+          </button>
+
+          <button type="button" class="interest-option" data-value="Sức khỏe">
+            Sức khỏe
+          </button>
+
+          <button type="button" class="interest-option" data-value="Giáo dục">
+            Giáo dục
+          </button>
+        </div>
+
+        <button id="saveBtn" class="btn-primary interest-save-btn">
+          Tiếp tục
+        </button>
+
+        <button id="skipBtn" class="interest-skip-btn">Bỏ qua</button>
+      </div>
+    </div>
+
+    <script src="js/api.js"></script>
+
+    <script>
+      if (!api.isLoggedIn()) {
+        location.href = "login.html";
+      }
+
+      const selected = new Set();
+      const options = document.querySelectorAll(".interest-option");
+      const saveBtn = document.getElementById("saveBtn");
+      const skipBtn = document.getElementById("skipBtn");
+      const errorMsg = document.getElementById("errorMsg");
+
+      function showError(message) {
+        errorMsg.textContent = message;
+        errorMsg.style.display = "block";
+      }
+
+      function hideError() {
+        errorMsg.textContent = "";
+        errorMsg.style.display = "none";
+      }
+
+      options.forEach((button) => {
+        button.addEventListener("click", () => {
+          const value = button.dataset.value;
+
+          if (selected.has(value)) {
+            selected.delete(value);
+            button.classList.remove("active");
+          } else {
+            selected.add(value);
+            button.classList.add("active");
+          }
+
+          hideError();
+        });
+      });
+
+      saveBtn.addEventListener("click", async () => {
+        const interests = Array.from(selected);
+
+        if (interests.length === 0) {
+          showError("Hãy chọn ít nhất 1 lĩnh vực hoặc bấm Bỏ qua");
+          return;
+        }
+
+        saveBtn.textContent = "Đang lưu...";
+        saveBtn.disabled = true;
+
+        const data = await api.updateInterests(interests);
+
+        if (data.success) {
+          location.href = "index.html";
+        } else {
+          showError(data.message || "Không thể lưu lĩnh vực quan tâm");
+          saveBtn.textContent = "Tiếp tục";
+          saveBtn.disabled = false;
+        }
+      });
+
+      skipBtn.addEventListener("click", () => {
+        location.href = "index.html";
+      });
+    </script>
+  </body>
+</html>

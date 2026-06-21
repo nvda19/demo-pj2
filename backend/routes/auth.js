@@ -12,7 +12,7 @@ const signToken = (id) =>
 // @route POST /api/auth/register
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, interests } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -44,6 +44,7 @@ router.post("/register", async (req, res) => {
       email: email.toLowerCase().trim(),
       password,
       role: "user",
+      interests: Array.isArray(interests) ? interests : [],
     });
 
     const token = signToken(user._id);
@@ -58,6 +59,7 @@ router.post("/register", async (req, res) => {
         role: user.role,
         avatar: user.avatar,
         authorRequest: user.authorRequest,
+        interests: user.interests,
       },
     });
   } catch (err) {
@@ -94,6 +96,7 @@ router.post("/login", async (req, res) => {
         role: user.role,
         avatar: user.avatar,
         authorRequest: user.authorRequest,
+        interests: user.interests,
       },
     });
   } catch (err) {
@@ -118,6 +121,52 @@ router.put("/profile", protect, async (req, res) => {
     res.json({ success: true, user });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// @route PUT /api/auth/interests
+router.put("/interests", protect, async (req, res) => {
+  try {
+    const { interests } = req.body;
+
+    if (!Array.isArray(interests)) {
+      return res.status(400).json({
+        success: false,
+        message: "Danh sách lĩnh vực không hợp lệ",
+      });
+    }
+
+    const allowedInterests = [
+      "Thời sự",
+      "Thế giới",
+      "Kinh tế",
+      "Công nghệ",
+      "Thể thao",
+      "Giải trí",
+      "Sức khỏe",
+      "Giáo dục",
+    ];
+
+    const cleanInterests = interests.filter((item) =>
+      allowedInterests.includes(item),
+    );
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { interests: cleanInterests },
+      { new: true, runValidators: true },
+    ).select("_id name email role avatar authorRequest bio interests");
+
+    res.json({
+      success: true,
+      message: "Đã cập nhật lĩnh vực quan tâm",
+      user,
+    });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message,
+    });
   }
 });
 
@@ -181,7 +230,7 @@ router.post("/request-author", protect, async (req, res) => {
         message: "Bạn đã gửi yêu cầu trước đó",
       });
     }
-    
+
     const user = await User.findByIdAndUpdate(
       req.user._id,
       { authorRequest: true },
@@ -257,5 +306,91 @@ router.put(
     }
   },
 );
+
+// @route DELETE /api/auth/users/:id - Delete user admin only
+router.delete("/users/:id", protect, authorize("admin"), async (req, res) => {
+  try {
+    if (req.user._id.toString() === req.params.id) {
+      return res.status(400).json({
+        success: false,
+        message: "Không thể xóa chính tài khoản của mình",
+      });
+    }
+
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Người dùng không tồn tại",
+      });
+    }
+
+    await User.findByIdAndDelete(req.params.id);
+
+    res.json({
+      success: true,
+      message: "Xóa người dùng thành công",
+    });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+});
+
+// @route PUT /api/auth/change-password
+// @desc Change current user's password
+router.put("/change-password", protect, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới",
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Mật khẩu mới phải có ít nhất 6 ký tự",
+      });
+    }
+
+    const user = await User.findById(req.user._id).select("+password");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy người dùng",
+      });
+    }
+
+    const isMatch = await user.comparePassword(currentPassword);
+
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: "Mật khẩu hiện tại không đúng",
+      });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Đổi mật khẩu thành công",
+    });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+});
 
 module.exports = router;

@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hồ sơ cá nhân - Tin Tức</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <nav class="navbar">
+      <div class="nav-top">
+        <a href="index.html" class="nav-logo">Tin<span>Tức</span></a>
+        <div class="nav-actions">
+          <a href="index.html" class="btn-outline">Trang chủ</a>
+          <button class="btn-outline" onclick="logout()">Đăng xuất</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="profile-page">
+      <div class="account-page">
+  <div class="account-card">
+    <div class="account-header">
+      <div>
+        <h1>Thông tin tài khoản</h1>
+        <p>Quản lý thông tin cá nhân và bảo mật tài khoản</p>
+      </div>
+
+      <div id="accountActions" class="account-header-actions"></div>
+    </div>
+
+    <div
+      id="errorMsg"
+      style="
+        display: none;
+        background: #fee2e2;
+        color: #dc2626;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 14px;
+      "
+    ></div>
+
+    <div
+      id="successMsg"
+      style="
+        display: none;
+        background: #dcfce7;
+        color: #15803d;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 14px;
+      "
+    ></div>
+
+    <div class="account-row">
+      <div class="account-row-main">
+        <div class="account-label">Ảnh đại diện</div>
+        <div id="avatar" class="account-avatar">U</div>
+      </div>
+
+      <button class="account-change-btn" disabled>Thay ảnh đại diện</button>
+    </div>
+
+    <div class="account-row">
+      <div class="account-row-main">
+        <div class="account-label">Họ tên</div>
+        <div id="displayName" class="account-value">Chưa có dữ liệu</div>
+      </div>
+
+      <button class="account-change-btn" onclick="openNameEditor()">
+        Thay đổi
+      </button>
+    </div>
+
+    <div id="nameEditor" class="account-editor" style="display: none">
+      <div class="form-group">
+        <label>Họ tên mới</label>
+        <input type="text" id="name" placeholder="Nhập họ tên" />
+      </div>
+
+      <div class="account-editor-actions">
+        <button class="btn-primary" onclick="saveProfileName()">Lưu</button>
+        <button class="btn-outline account-cancel-btn" onclick="closeNameEditor()">
+          Hủy
+        </button>
+      </div>
+    </div>
+
+    <div class="account-row">
+      <div class="account-row-main">
+        <div class="account-label">Email</div>
+        <div id="displayEmail" class="account-value">Chưa có dữ liệu</div>
+      </div>
+
+      <button class="account-change-btn" disabled>Không thể thay đổi</button>
+    </div>
+
+    <div class="account-row">
+      <div class="account-row-main">
+        <div class="account-label">Vai trò</div>
+        <div id="displayRole" class="account-value">Người dùng</div>
+      </div>
+    </div>
+
+    <div class="account-row">
+      <div class="account-row-main">
+        <div class="account-label">Mật khẩu</div>
+        <div class="account-value password-dots">••••••••••••</div>
+      </div>
+
+      <button class="account-change-btn" onclick="togglePasswordEditor()">
+        Thay đổi
+      </button>
+    </div>
+
+    <div id="passwordEditor" class="account-editor" style="display: none">
+      <form id="passwordForm">
+        <div class="form-group">
+          <label>Mật khẩu hiện tại</label>
+
+          <div class="password-field">
+            <input
+              type="password"
+              id="currentPassword"
+              placeholder="Nhập mật khẩu hiện tại"
+            />
+
+            <button
+              type="button"
+              class="toggle-password"
+              onclick="togglePassword('currentPassword', this)"
+            >
+              👁
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Mật khẩu mới</label>
+
+          <div class="password-field">
+            <input
+              type="password"
+              id="newPassword"
+              placeholder="Ít nhất 6 ký tự"
+            />
+
+            <button
+              type="button"
+              class="toggle-password"
+              onclick="togglePassword('newPassword', this)"
+            >
+              👁
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Nhập lại mật khẩu mới</label>
+
+          <div class="password-field">
+            <input
+              type="password"
+              id="confirmPassword"
+              placeholder="Nhập lại mật khẩu mới"
+            />
+
+            <button
+              type="button"
+              class="toggle-password"
+              onclick="togglePassword('confirmPassword', this)"
+            >
+              👁
+            </button>
+          </div>
+        </div>
+
+        <div class="account-editor-actions">
+          <button type="submit" class="btn-primary" id="changePassBtn">
+            Đổi mật khẩu
+          </button>
+
+          <button
+            type="button"
+            class="btn-outline account-cancel-btn"
+            onclick="togglePasswordEditor(false)"
+          >
+            Hủy
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="account-row">
+      <div class="account-row-main">
+        <div class="account-label">Giới thiệu</div>
+        <div id="displayBio" class="account-value">Chưa có dữ liệu</div>
+      </div>
+
+      <button class="account-change-btn" onclick="openBioEditor()">
+        Thay đổi
+      </button>
+    </div>
+
+    <div id="bioEditor" class="account-editor" style="display: none">
+      <div class="form-group">
+        <label>Giới thiệu bản thân</label>
+        <textarea
+          id="bio"
+          rows="4"
+          placeholder="Viết vài dòng giới thiệu về bạn..."
+        ></textarea>
+      </div>
+
+      <div class="account-editor-actions">
+        <button class="btn-primary" onclick="saveProfileBio()">Lưu</button>
+        <button class="btn-outline account-cancel-btn" onclick="closeBioEditor()">
+          Hủy
+        </button>
+      </div>
+    </div>
+
+ </div>
+</main>
+
+    <script src="js/api.js"></script>
+    <script>
+      if (!api.isLoggedIn()) {
+        location.href = "login.html";
+      }
+
+      const errorMsg = document.getElementById("errorMsg");
+      const successMsg = document.getElementById("successMsg");
+      let currentProfileUser = null;
+
+      function showError(message) {
+        successMsg.style.display = "none";
+        errorMsg.textContent = message;
+        errorMsg.style.display = "block";
+      }
+
+      function showSuccess(message) {
+        errorMsg.style.display = "none";
+        successMsg.textContent = message;
+        successMsg.style.display = "block";
+      }
+
+      function logout() {
+        api.logout();
+        location.href = "index.html";
+      }
+
+      function roleText(role) {
+        if (role === "admin") return "Quản trị viên";
+        if (role === "ctv") return "Cộng tác viên";
+        return "Người dùng";
+      }
+
+      async function loadProfile() {
+        const data = await api.getProfile();
+
+        if (!data.success) {
+          showError(data.message || "Không thể tải hồ sơ");
+          return;
+        }
+
+        const user = data.user;
+        currentProfileUser = user;
+
+        renderAccountActions(user);
+
+        document.getElementById("avatar").textContent = user.name
+          ? user.name[0].toUpperCase()
+          : "U";
+
+        document.getElementById("displayName").textContent =
+          user.name || "Chưa có dữ liệu";
+
+        document.getElementById("displayEmail").textContent =
+          user.email || "Chưa có dữ liệu";
+
+        document.getElementById("displayRole").textContent = roleText(user.role);
+
+        document.getElementById("displayBio").textContent =
+          user.bio || "Chưa có dữ liệu";
+
+        document.getElementById("name").value = user.name || "";
+        document.getElementById("bio").value = user.bio || "";
+
+        const interests = Array.isArray(user.interests) ? user.interests : [];
+      }
+
+      loadProfile();
+
+      function renderAccountActions(user) {
+        const box = document.getElementById("accountActions");
+
+        if (!box || !user) return;
+
+        if (user.role === "admin" || user.role === "ctv") {
+          box.innerHTML = `
+      <a href="admin.html" class="btn-primary profile-mini-btn">
+        ⚙ Quản lý
+      </a>
+    `;
+          return;
+        }
+
+        if (user.authorRequest) {
+          box.innerHTML = `
+      <button class="btn-outline profile-mini-btn" disabled>
+        ⏳ Chờ duyệt
+      </button>
+    `;
+          return;
+        }
+
+        box.innerHTML = `
+    <button class="btn-primary profile-mini-btn" onclick="requestCTVFromProfile()">
+      📝 Yêu cầu CTV
+    </button>
+  `;
+      }
+
+      async function requestCTVFromProfile() {
+        if (
+          !confirm("Bạn có muốn gửi yêu cầu trở thành cộng tác viên không?")
+        ) {
+          return;
+        }
+
+        const data = await api.requestCTV();
+
+        if (data.success) {
+          toast("Đã gửi yêu cầu CTV thành công");
+
+          const currentUser = api.getUser();
+
+          if (currentUser) {
+            currentUser.authorRequest = true;
+            localStorage.setItem("user", JSON.stringify(currentUser));
+          }
+
+          loadProfile();
+        } else {
+          toast(data.message || "Gửi yêu cầu thất bại", "error");
+        }
+      }
+
+      const passwordForm = document.getElementById("passwordForm");
+      const changePassBtn = document.getElementById("changePassBtn");
+
+      function togglePassword(inputId, button) {
+        const input = document.getElementById(inputId);
+
+        if (!input) return;
+
+        if (input.type === "password") {
+          input.type = "text";
+          button.textContent = "🙈";
+        } else {
+          input.type = "password";
+          button.textContent = "👁";
+        }
+      }
+
+      passwordForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const currentPassword =
+          document.getElementById("currentPassword").value;
+        const newPassword = document.getElementById("newPassword").value;
+        const confirmPassword =
+          document.getElementById("confirmPassword").value;
+
+        if (!currentPassword || !newPassword || !confirmPassword) {
+          showError("Vui lòng nhập đầy đủ thông tin đổi mật khẩu");
+          return;
+        }
+
+        if (newPassword.length < 6) {
+          showError("Mật khẩu mới phải có ít nhất 6 ký tự");
+          return;
+        }
+
+        if (newPassword !== confirmPassword) {
+          showError("Mật khẩu nhập lại không khớp");
+          return;
+        }
+
+        if (currentPassword === newPassword) {
+          showError("Mật khẩu mới không được trùng mật khẩu hiện tại");
+          return;
+        }
+
+        changePassBtn.textContent = "Đang đổi...";
+        changePassBtn.disabled = true;
+
+        const data = await api.changePassword(currentPassword, newPassword);
+
+        changePassBtn.textContent = "Đổi mật khẩu";
+        changePassBtn.disabled = false;
+
+        if (data.success) {
+  showSuccess("Đổi mật khẩu thành công");
+
+  document.getElementById("currentPassword").value = "";
+  document.getElementById("newPassword").value = "";
+  document.getElementById("confirmPassword").value = "";
+
+  togglePasswordEditor(false);
+} else {
+          showError(data.message || "Đổi mật khẩu thất bại");
+        }
+      });
+
+      function openNameEditor() {
+  document.getElementById("nameEditor").style.display = "block";
+}
+
+function closeNameEditor() {
+  document.getElementById("nameEditor").style.display = "none";
+}
+
+function openBioEditor() {
+  document.getElementById("bioEditor").style.display = "block";
+}
+
+function closeBioEditor() {
+  document.getElementById("bioEditor").style.display = "none";
+}
+
+async function saveProfileName() {
+  const name = document.getElementById("name").value.trim();
+  const bio = currentProfileUser?.bio || "";
+
+  if (!name) {
+    showError("Họ tên không được để trống");
+    return;
+  }
+
+  if (name.length < 2) {
+    showError("Họ tên phải có ít nhất 2 ký tự");
+    return;
+  }
+
+  const data = await api.updateProfile(name, bio);
+
+  if (data.success) {
+    showSuccess("Cập nhật họ tên thành công");
+    closeNameEditor();
+    loadProfile();
+  } else {
+    showError(data.message || "Cập nhật thất bại");
+  }
+}
+
+async function saveProfileBio() {
+  const name = currentProfileUser?.name || "";
+  const bio = document.getElementById("bio").value.trim();
+
+  if (!name) {
+    showError("Không tìm thấy tên người dùng");
+    return;
+  }
+
+  const data = await api.updateProfile(name, bio);
+
+  if (data.success) {
+    showSuccess("Cập nhật giới thiệu thành công");
+    closeBioEditor();
+    loadProfile();
+  } else {
+    showError(data.message || "Cập nhật thất bại");
+  }
+}
+
+function togglePasswordEditor(force) {
+  const el = document.getElementById("passwordEditor");
+
+  if (force === false) {
+    el.style.display = "none";
+    return;
+  }
+
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+    </script>
+  </body>
+</html>
